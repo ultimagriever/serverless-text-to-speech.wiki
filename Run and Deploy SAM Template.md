@@ -24,10 +24,18 @@ Now you can access the SAM commands via `sam`.
 sam -v
 ```
 
-Start DynamoDB Local on your terminal, then open a new session and create your table.
+Instead of running DynamoDB locally in our machine, we are going to launch a Docker container
+running DynamoDB Local instead. This is because we can then reference the local endpoint
+as `localhost` in the template. But, in order to do that, we need to launch both the
+DynamoDB container and the Lambda containers inside the same network.
 
 ```bash
-java -jar DynamoDBLocal.jar
+# Create the Docker network
+docker network create sam
+
+# Pull the DynamoDB image and run
+docker pull dwmkerr/dynamodb
+docker run -d -p 8000:8000 --network sam dwmkerr/dynamodb
 
 aws dynamodb create-table --table-name Posts --attribute-definitions AttributeName=id,AttributeType=S --key-schema AttributeName=id,KeyType=HASH --provisioned-throughput ReadCapacityUnits=5,WriteCapacityUnits=5 --endpoint-url http://localhost:8000
 ```
@@ -44,7 +52,7 @@ can perform calls against it.
 
 To invoke a function:
 ```bash
-sam local generate-event <event-type> [...params] | sam local invoke <logical name in the template> [...params]
+sam local generate-event <event-type> [...params] | sam local invoke <logical name in the template> [...params] --docker-network <sam network id>
 ```
 
 
